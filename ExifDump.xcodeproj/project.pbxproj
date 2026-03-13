@@ -10,22 +10,39 @@
 		E44E24692F5DFD710045596B /* ExifDump.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ExifDump.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		E496B6E22F6173A700CE092F /* Exceptions for "ExifDump" folder in "ExifDump" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = E44E24682F5DFD710045596B /* ExifDump */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		E436EF862F6300CE006FD0C8 /* en.lproj */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = en.lproj;
+			sourceTree = "<group>";
+		};
+		E436EF8A2F6301C2006FD0C8 /* it.lproj */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = it.lproj;
+			sourceTree = "<group>";
+		};
+		E436EF8E2F630E46006FD0C8 /* es.lproj */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = es.lproj;
+			sourceTree = "<group>";
+		};
+		E436EF922F631077006FD0C8 /* fr.lproj */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = fr.lproj;
+			sourceTree = "<group>";
+		};
+		E436EF992F6311D7006FD0C8 /* de.lproj */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = de.lproj;
+			sourceTree = "<group>";
+		};
+		E436EF9D2F631231006FD0C8 /* ja.lproj */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ja.lproj;
+			sourceTree = "<group>";
+		};
 		E44E246B2F5DFD710045596B /* ExifDump */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				E496B6E22F6173A700CE092F /* Exceptions for "ExifDump" folder in "ExifDump" target */,
-			);
 			path = ExifDump;
 			sourceTree = "<group>";
 		};
@@ -45,6 +62,12 @@
 		E44E24602F5DFD710045596B = {
 			isa = PBXGroup;
 			children = (
+				E436EF9D2F631231006FD0C8 /* ja.lproj */,
+				E436EF992F6311D7006FD0C8 /* de.lproj */,
+				E436EF922F631077006FD0C8 /* fr.lproj */,
+				E436EF8E2F630E46006FD0C8 /* es.lproj */,
+				E436EF8A2F6301C2006FD0C8 /* it.lproj */,
+				E436EF862F6300CE006FD0C8 /* en.lproj */,
 				E44E246B2F5DFD710045596B /* ExifDump */,
 				E44E246A2F5DFD710045596B /* Products */,
 			);
@@ -74,6 +97,12 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				E436EF862F6300CE006FD0C8 /* en.lproj */,
+				E436EF8A2F6301C2006FD0C8 /* it.lproj */,
+				E436EF8E2F630E46006FD0C8 /* es.lproj */,
+				E436EF922F631077006FD0C8 /* fr.lproj */,
+				E436EF992F6311D7006FD0C8 /* de.lproj */,
+				E436EF9D2F631231006FD0C8 /* ja.lproj */,
 				E44E246B2F5DFD710045596B /* ExifDump */,
 			);
 			name = ExifDump;
@@ -103,7 +132,14 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				"it​",
+				"en​",
+				it,
 				Base,
+				es,
+				fr,
+				de,
+				ja,
 			);
 			mainGroup = E44E24602F5DFD710045596B;
 			minimizedProjectReferenceProxies = 1;

@@ -1,0 +1,16 @@
+"Drag a photo here" = "ここに写真をドラッグ";
+"No metadata available." = "メタデータがありません。";
+"Search for key or value..." = "キーまたは値を検索...";
+"Select a category to see details" = "カテゴリを選択すると詳細が表示されます";
+"Copied!" = "コピーしました！";
+"Copy" = "コピー";
+"ExifTool not found" = "ExifToolが見つかりません";
+"To analyze photo metadata you must install ExifTool. Visit the official website to download it." = "写真のメタデータを分析するには、ExifToolをインストールする必要があります。公式ウェブサイトにアクセスしてダウンロードしてください。";
+"Official ExifTool Website" = "ExifTool公式ウェブサイト";
+"OK" = "OK";
+"Unable to load image or generate thumbnail." = "画像を読み込むか、サムネイルを生成できませんでした。";
+"Failed to parse metadata." = "メタデータの解析に失敗しました。";
+"Unable to extract GPS coordinates" = "GPS座標を抽出できませんでした";
+"Photo" = "写真";
+"Satellite" = "衛星";
+"Explore" = "探す";

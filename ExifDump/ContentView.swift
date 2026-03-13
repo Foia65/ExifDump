@@ -2,6 +2,7 @@ import SwiftUI
 import Foundation
 import MapKit
 import QuickLookThumbnailing
+import Combine
 
 enum MapStyleType: String, CaseIterable {
     case explore = "Explore"
@@ -15,9 +16,17 @@ enum MapStyleType: String, CaseIterable {
             return .imagery(elevation: .realistic)
         }
     }
+    
+    var localizedName: LocalizedStringKey {
+        LocalizedStringKey(self.rawValue)
+    }
 }
 
 struct ContentView: View {
+    
+    @EnvironmentObject private var appDelegate: AppFileOpenDelegate
+    @State private var lastOpenedURL: URL? = nil
+    
     @State private var droppedImage: NSImage? = nil
     @State private var droppedThumbnail: NSImage? = nil
     @State private var metadata: [String: [String: String]] = [:]
@@ -35,47 +44,93 @@ struct ContentView: View {
     @State private var exifToolAvailable: Bool = true
     
     @State private var selectedStyle: MapStyleType = .explore
+    @State private var isTargeted = false
 
     var body: some View {
-        Group {
-            if !exifToolAvailable {
-                EmptyView()
-            } else {
+        ZStack {
+            Color.clear
+                .alert(
+                    NSLocalizedString("ExifTool not found", comment: "Alert title when ExifTool is missing"),
+                    isPresented: $showExifToolMissingAlert,
+                    actions: {
+                        Button(LocalizedStringKey("OK")) {
+                            NSApp.terminate(nil)
+                        }
+                        Link(LocalizedStringKey("Official ExifTool Website"),
+                             destination: URL(string: "https://exiftool.org")!)
+                    },
+                    message: {
+                        Text(NSLocalizedString(
+                            "To analyze photo metadata you must install ExifTool. Visit the official website to download it.",
+                            comment: "Alert message when ExifTool is missing"
+                        ))
+                    }
+                )
+
+            if exifToolAvailable {
                 mainContent
             }
         }
+        .frame(
+            minWidth: exifToolAvailable ? 600 : 0,
+            minHeight: exifToolAvailable ? 400 : 0
+        )
         .onAppear {
             if ExifToolHelper.exifToolPath() == nil {
                 exifToolAvailable = false
                 showExifToolMissingAlert = true
+                // Shrink the window so it doesn't appear behind the alert
+                DispatchQueue.main.async {
+                    NSApp.mainWindow?.setContentSize(NSSize(width: 1, height: 1))
+                    NSApp.mainWindow?.center()
+                }
+            } else if let pending = appDelegate.pendingOpenURL, pending != lastOpenedURL {
+                lastOpenedURL = pending
+                generaThumbnailConQuickLook(url: pending)
             }
         }
-        .alert("ExifTool non trovato",
-               isPresented: $showExifToolMissingAlert,
-               actions: {
-            Button("OK") {
-                NSApp.terminate(nil)
+        .onReceive(NotificationCenter.default.publisher(for: .didRequestOpenImageURL)) { output in
+            if let url = output.object as? URL, url != lastOpenedURL {
+                lastOpenedURL = url
+                generaThumbnailConQuickLook(url: url)
             }
-            Link("Sito ufficiale ExifTool", destination: URL(string: "https://exiftool.org")!)
-        },
-               message: {
-            Text("Per analizzare i metadati delle foto è necessario installare ExifTool. Visita il sito ufficiale per scaricarlo.")
-        })
+        }
     }
+    
+    
     
     var mainContent: some View {
         ZStack {
             VStack {
-                // Drag & Drop area
+                // Drag & Drop area with image/thumbnail background
                 ZStack {
                     RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [5]))
-                        .foregroundColor(.gray)
-                        .frame(height: 150)
-                    Text("Trascina qui una foto")
-                        .foregroundColor(.gray)
+                        .strokeBorder(isTargeted ? Color.accentColor : Color.gray, style: StrokeStyle(lineWidth: 2, dash: [5]))
+                        .background {
+                            Color.clear.background(.ultraThinMaterial)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    
+                    if let image = droppedImage {
+                        Image(nsImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 130)
+                            .padding(.vertical, 14)
+                    } else if let thumbnail = droppedThumbnail {
+                        Image(nsImage: thumbnail)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 130)
+                            .padding(.vertical, 14)
+                    } else {
+                        Text(LocalizedStringKey("Drag a photo here")) // Localization key
+                            .foregroundColor(.gray)
+                    }
                 }
-                .onDrop(of: ["public.file-url"], isTargeted: nil) { providers in
+                .frame(height: 150)
+                .padding(.bottom, 18)
+                .onDrop(of: ["public.file-url"], isTargeted: $isTargeted) { providers in
                     guard let provider = providers.first else { return false }
                     provider.loadItem(forTypeIdentifier: "public.file-url", options: nil) { item, error in
                         guard let data = item as? Data,
@@ -87,37 +142,20 @@ struct ContentView: View {
                     return true
                 }
                 
-                // Image/Thumbnail display
-                if let image = droppedImage {
-                    Image(nsImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 200)
-                        .padding(.top)
-                } else if let thumbnail = droppedThumbnail {
-                    Image(nsImage: thumbnail)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 200)
-                        .padding(.top)
-                }
-                
                 if metadata.isEmpty {
                     if let error = errorMessage {
                         Text(error)
                             .foregroundColor(.red)
                             .padding()
                     } else {
-                        Text("Non ci sono metadata disponibili.")
+                        Text(LocalizedStringKey("No metadata available.")) // Localization key
                             .foregroundColor(.secondary)
                             .padding()
                     }
                 } else {
-                    // Search field
-                    TextField("Cerca chiave o valore...", text: $searchText)
+                    TextField(LocalizedStringKey("Search for key or value..."), text: $searchText) // Localization key
                         .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .padding(.horizontal)
-                        .padding(.bottom)
+                       // .border(Color.gray, width: 1)
                         .onChange(of: searchText) {
                             filterMetadata()
                         }
@@ -127,7 +165,7 @@ struct ContentView: View {
                             ForEach(filteredMetadata.keys.sorted(), id: \.self) { cat in
                                 Text(LocalizedStringKey(cat))
                                     .tag(cat)
-                                    .font(Font.title2)
+                                    .font(Font.title3)
                             }
                         }
                         .frame(width: 250)
@@ -159,40 +197,41 @@ struct ContentView: View {
                                                 .foregroundColor(copiedKey == key ? .green : .accentColor)
                                         }
                                         .buttonStyle(.borderless)
-                                        .help(copiedKey == key ? "Copiato!" : "Copia")
+                                        .help(copiedKey == key ? LocalizedStringKey("Copied!") : LocalizedStringKey("Copy")) // Localization keys
                                     }
                                 }
                             }
                         } else {
-                            Text("Seleziona una categoria per vedere i dettagli")
+                            Text(LocalizedStringKey("Select a category to see details")) // Localization key
                                 .foregroundColor(.secondary)
                                 .padding()
                         }
                     }
-                    .padding(.top)
                     
                     if hasGPSData {
                         VStack(alignment: .leading) {
-                            Picker("", selection: $selectedStyle) {
-                                ForEach(MapStyleType.allCases, id: \.self) { style in
-                                    Text(style.rawValue).tag(style)
+                            if gpsCoordinate != nil {
+                                Picker("", selection: $selectedStyle) {
+                                    ForEach(MapStyleType.allCases, id: \.self) { style in
+                                        Text(style.localizedName).tag(style) // Localization via enum raw value keys
+                                    }
                                 }
+                                .pickerStyle(.segmented)
+                                .padding()
                             }
-                            .pickerStyle(.segmented)
-                            .padding()
                             
                             if let coord = gpsCoordinate {
                                 Map(
                                     initialPosition: .region(MKCoordinateRegion(center: coord, span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)))
                                 ){
-                                    Marker("Foto", coordinate: coord)
+                                    Marker(LocalizedStringKey("Photo"), coordinate: coord) // Localization key
                                 }
                                 .frame(height: 400)
                                 .cornerRadius(10)
                                 .padding(.top)
                                 .mapStyle(selectedStyle.mapStyle)
                             } else if let gpsError = gpsError {
-                                Text(gpsError)
+                                Text(LocalizedStringKey("Unable to extract GPS coordinates")) // Localization key replacing "Not possible to extract GPS coordinates"
                                     .foregroundColor(.orange)
                                     .padding(.vertical)
                             }
@@ -228,7 +267,7 @@ struct ContentView: View {
                 } else {
                     droppedImage = nil
                     droppedThumbnail = nil
-                    errorMessage = "Unable to load image or generate thumbnail."
+                    errorMessage = NSLocalizedString("Unable to load image or generate thumbnail.", comment: "Error when image or thumbnail cannot be loaded")
                 }
                 gpsCoordinate = nil
                 gpsError = nil
@@ -259,7 +298,7 @@ struct ContentView: View {
                                 gpsError = nil
                             } else {
                                 gpsCoordinate = nil
-                                gpsError = "Not possible to extract GPS coordinates"
+                                gpsError = NSLocalizedString("Unable to extract GPS coordinates", comment: "Error when GPS coordinates cannot be extracted")
                             }
                         } else {
                             hasGPSData = false
@@ -269,7 +308,7 @@ struct ContentView: View {
                         }
                         errorMessage = nil
                     } else {
-                        errorMessage = "Failed to parse metadata."
+                        errorMessage = NSLocalizedString("Failed to parse metadata.", comment: "Error when metadata parsing fails")
                         metadata = [:]
                         filteredMetadata = [:]
                         exifToolVersion = nil
@@ -350,3 +389,4 @@ struct ContentView: View {
 #Preview {
     ContentView()
 }
+

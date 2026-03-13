@@ -1,0 +1,16 @@
+"Drag a photo here" = "Foto hierher ziehen";
+"No metadata available." = "Keine Metadaten verfügbar.";
+"Search for key or value..." = "Nach Schlüssel oder Wert suchen...";
+"Select a category to see details" = "Wählen Sie eine Kategorie, um Details zu sehen";
+"Copied!" = "Kopiert!";
+"Copy" = "Kopieren";
+"ExifTool not found" = "ExifTool nicht gefunden";
+"To analyze photo metadata you must install ExifTool. Visit the official website to download it." = "Um Fotometadaten zu analysieren, müssen Sie ExifTool installieren. Besuchen Sie die offizielle Website, um es herunterzuladen.";
+"Official ExifTool Website" = "Offizielle ExifTool-Website";
+"OK" = "OK";
+"Unable to load image or generate thumbnail." = "Bild kann nicht geladen oder Vorschau nicht erstellt werden.";
+"Failed to parse metadata." = "Metadaten konnten nicht analysiert werden.";
+"Unable to extract GPS coordinates" = "GPS-Koordinaten konnten nicht extrahiert werden";
+"Photo" = "Foto";
+"Satellite" = "Satellit";
+"Explore" = "Erkunden";
