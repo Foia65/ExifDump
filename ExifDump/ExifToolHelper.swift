@@ -1,17 +1,16 @@
 import Foundation
 import AppKit
 
-
-// Helper per gestione ExifTool installato a livello di sistema e parsing dei metadati immagini (modalità stand-alone)
+/// Helper struct for managing system-installed ExifTool and parsing image metadata in standalone mode.
 struct ExifToolHelper {
-    // Percorsi possibili di ExifTool nel sistema
+    /// Possible system paths where ExifTool might be installed.
     static let exifToolPaths = [
         "/usr/local/bin/exiftool",
         "/opt/homebrew/bin/exiftool",
         "/usr/bin/exiftool"
     ]
     
-    // Restituisce il path di ExifTool se presente nel sistema, altrimenti nil
+    /// Returns the path of ExifTool if it exists in the system, otherwise nil.
     static func exifToolPath() -> String? {
         for path in exifToolPaths where FileManager.default.fileExists(atPath: path) {
             return path
@@ -19,39 +18,49 @@ struct ExifToolHelper {
         return nil
     }
     
-    // Parsa i metadati di una foto usando ExifTool in formato JSON
-    // Restituisce i metadati raggruppati senza la categoria "ExifTool" e la versione salvata separatamente
+    /// Parses the metadata of an image using ExifTool in JSON format.
+    ///
+    /// - Parameters:
+    ///   - imageURL: The URL of the image file to parse.
+    ///   - exifToolPath: The path to the ExifTool executable.
+    /// - Returns: A tuple containing grouped metadata (excluding the "ExifTool" category) and the ExifTool version if available.
     static func parseMetadata(from imageURL: URL, exifToolPath: String) -> (metadata: [String: [String: String]]?, exifToolVersion: String?) {
-        let toolPath = exifToolPath
         let task = Process()
-        task.launchPath = toolPath
+        task.launchPath = exifToolPath
+        // Arguments:
+        // -a: Allow duplicate tags
+        // -u: Extract unknown tags
+        // -g1: Group tags by their first group name
+        // -j: Output JSON format
         task.arguments = ["-a", "-u", "-g1", "-j", imageURL.path]
         
         let pipe = Pipe()
         task.standardOutput = pipe
+        
         do {
             try task.run()
         } catch {
             print("[ExifToolHelper] task.run() failed: \(error)")
             return (nil, nil)
         }
+        
         task.waitUntilExit()
         
+        // Read data output from ExifTool process
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         let outputString = String(data: data, encoding: .utf8) ?? "<binary>"
         print("[ExifTool output]", outputString)
         print("ExifTool path: \(exifToolPath)")
         
-        // Parse dell'output JSON
+        // Parse JSON output into an array of dictionaries
         guard let jsonArray = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
               let dict = jsonArray.first else {
-            print("[ExifToolHelper] Errore JSON output: \(outputString)")
+            print("[ExifToolHelper] JSON output parsing error: \(outputString)")
             return (nil, nil)
         }
         
-        // Estrai ExifToolVersion - gestisce tutti i tipi numerici e stringa
+        // Extract ExifToolVersion from the "ExifTool" group, handling Int, Double, or String types
         var exifToolVersion: String? = nil
-        
         if let exifToolGroup = dict["ExifTool"] as? [String: Any] {
             if let versionNum = exifToolGroup["ExifToolVersion"] as? Int {
                 exifToolVersion = "\(versionNum)"
@@ -64,16 +73,17 @@ struct ExifToolHelper {
         
         print("[DEBUG] Extracted ExifToolVersion: '\(exifToolVersion ?? "NOT FOUND")'")
         
-        // Costruisci i metadati raggruppati escludendo "ExifTool"
+        // Build grouped metadata excluding the "ExifTool" group
         var grouped: [String: [String: String]] = [:]
         
         for (groupName, groupContent) in dict {
-            // Salta il gruppo "ExifTool"
+            // Skip the "ExifTool" group which contains metadata about the tool itself
             if groupName == "ExifTool" { continue }
             
             if let groupData = groupContent as? [String: Any] {
                 var stringGroupData: [String: String] = [:]
                 for (key, value) in groupData {
+                    // Convert all values to strings for uniformity
                     if let stringValue = value as? String {
                         stringGroupData[key] = stringValue
                     } else {
